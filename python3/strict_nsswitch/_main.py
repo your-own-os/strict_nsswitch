@@ -48,10 +48,10 @@ class NSSwitchConf:
     ]
 
     STATUS_NAMES = [
-        "success",
-        "notfound",
-        "unavail",
-        "tryagain",
+        "SUCCESS",
+        "NOTFOUND",
+        "UNAVAIL",
+        "TRYAGAIN",
     ]
 
     ACTION_NAMES = [
@@ -124,6 +124,8 @@ class NSSwitchConf:
             if i <= 0:
                 raise ParseError("no database name", self._path, lineIndex + 1)
             databaseName = line[:i]
+            if databaseName in self._data:
+                raise ParseError("duplicate database name \"%s\"" % (databaseName), self._path, lineIndex + 1)
             self._data[databaseName] = []
             i += 1
 
@@ -137,16 +139,19 @@ class NSSwitchConf:
         if line[i] == "[":
             raise ParseError("action must be placed after service", self._path, lineIndex, i)
 
-        curService = NSSwitchConfService()
-
         # parse service name
+        serviceName = ""
         while i < len(line):
             if line[i] in [" ", "\t"]:
                 break
             if re.fullmatch("[a-z_]", line[i]) is None:
                 raise ParseError("invalid character in service name", self._path, lineIndex, i)
-            curService.name += line[i]
+            serviceName += line[i]
             i += 1
+
+        # create and add service object
+        assert all([serviceName != x.name for x in self._data[databaseName]])
+        self._data[databaseName].append(NSSwitchConfService(serviceName))
 
         # is there an action following?
         while True:
@@ -164,7 +169,7 @@ class NSSwitchConf:
         # parse actions
         i += 1                          # jump over "["
         while True:
-            i = self._parseServiceAction(lineIndex, line, i, curService)
+            i = self._parseServiceAction(lineIndex, line, i, self._data[databaseName][-1])
             if i == len(line):
                 raise ParseError("action end characeter not found", self._path, lineIndex, i)
             elif line[i] == "]":
@@ -187,14 +192,13 @@ class NSSwitchConf:
             j += len(statusStr)
 
         action = ""
-        if True:
-            while j < len(line):
-                if line[j] in [",", "]"]:
-                    break
-                action += line[j]
-                j += 1
-            if status not in self.ACTION_NAMES:
-                raise ParseError("invalid action for status \"%s\"" % (status), self._path, lineIndex, i)
+        while j < len(line):
+            if line[j] in [",", "]"]:
+                break
+            action += line[j]
+            j += 1
+        if action not in self.ACTION_NAMES:
+            raise ParseError("invalid action for status \"%s\"" % (status), self._path, lineIndex, i)
 
         curService._addAction(status, action, self._path, lineIndex, i)
         return j
@@ -202,9 +206,9 @@ class NSSwitchConf:
 
 class NSSwitchConfService:
 
-    def __init__(self):
-        self.name = ""
-        self.actions = {}
+    def __init__(self, name, actions=None):
+        self.name = name
+        self.actions = actions if actions is not None else dict()
 
     def _addAction(self, status, action, filePath, row, column):
         if status in self.actions:
