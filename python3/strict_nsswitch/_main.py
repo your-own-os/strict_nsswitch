@@ -114,6 +114,29 @@ class NSSwitchConf:
         assert database_name in self._data
         self._data[database_name] = []
 
+    def save(self, new_path=None):
+        if new_path is None:
+            new_path = self._path
+
+        databaseNameMaxLen = max([len(x) for x in self._data])
+
+        buf = ""
+        for databaseName, serviceObjects in self._data.items():
+            buf += databaseName
+            buf += ":"
+            buf += " " * (databaseNameMaxLen - len(databaseName) + 2)
+            for sObj in serviceObjects:
+                buf += sObj.name
+                buf += " "
+                if len(sObj.actions) > 0:
+                    buf += "["
+                    buf += ",".join([f"{k}={v}" for k, v in sObj.actions.items()])
+                    buf += "]"
+            buf += "\n"
+
+        pathlib.Path(new_path).write_text(buf)
+        self._path = new_path
+
     def _parse(self):
         for lineIndex, line in enumerate(pathlib.Path(self._path).read_text().split("\n")):
             line = line.strip()
