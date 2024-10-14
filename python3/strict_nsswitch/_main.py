@@ -115,29 +115,21 @@ class NSSwitchConf:
         assert database_name in self._data
         self._data[database_name] = []
 
-    def get_content(self):
-        databaseNameMaxLen = max([len(x) for x in self._data])
+    def format_line(self, database_name):
+        return self._getLine(database_name, self._data[database_name], len(database_name))
 
+    def format_file(self):
+        databaseNameMaxLen = max([len(x) for x in self._data])
         buf = ""
         for databaseName, serviceObjects in self._data.items():
-            buf += databaseName
-            buf += ":"
-            buf += " " * (databaseNameMaxLen - len(databaseName) + 1)
-            for sObj in serviceObjects:
-                buf += " "
-                buf += sObj.name
-                if len(sObj.actions) > 0:
-                    buf += " ["
-                    buf += ",".join([f"{k}={v}" for k, v in sObj.actions.items()])
-                    buf += "]"
+            buf += self._getLine(databaseName, serviceObjects, databaseNameMaxLen)
             buf += "\n"
-
         return buf
 
     def save(self, new_path=None):
         if new_path is None:
             new_path = self._path
-        pathlib.Path(new_path).write_text(self.get_content())
+        pathlib.Path(new_path).write_text(self.format_file())
         self._path = new_path
 
     def check(self, auto_fix=False, error_callback=None):
@@ -245,6 +237,20 @@ class NSSwitchConf:
 
         curService._addAction(status, action, self._path, lineIndex, i)
         return j
+
+    def _getLine(self, databaseName, serviceObjects, databaseNameMaxLen):
+        buf = ""
+        buf += databaseName
+        buf += ":"
+        buf += " " * (databaseNameMaxLen - len(databaseName) + 1)
+        for sObj in serviceObjects:
+            buf += " "
+            buf += sObj.name
+            if len(sObj.actions) > 0:
+                buf += " ["
+                buf += ",".join([f"{k}={v}" for k, v in sObj.actions.items()])
+                buf += "]"
+        return buf
 
 
 class NSSwitchConfService:
