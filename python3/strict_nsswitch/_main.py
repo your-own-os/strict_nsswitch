@@ -178,7 +178,7 @@ class NSSwitchConf:
             if line == "":
                 continue
 
-            databaseName, i = cls._parseDatabase(dstData, lineNo, line)
+            databaseName, i = cls._parseDatabase(dstData, fullfn, lineNo, line)
             if databaseName in dstData:
                 raise ParseError("duplicate database name \"%s\"" % (databaseName), fullfn, lineNo)
             dstData[databaseName] = []
