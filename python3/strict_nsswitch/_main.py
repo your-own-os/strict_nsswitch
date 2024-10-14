@@ -137,13 +137,13 @@ class NSSwitchConf:
         self._data[database_name] = []
 
     def format_line(self, database_name):
-        return self._genLine(database_name, self._data[database_name], len(database_name))
+        return _genLine(database_name, self._data[database_name], len(database_name))
 
     def format_file(self):
         databaseNameMaxLen = max([len(x) for x in self._data])
         buf = ""
         for databaseName, serviceObjects in self._data.items():
-            buf += self._genLine(databaseName, serviceObjects, databaseNameMaxLen)
+            buf += _genLine(databaseName, serviceObjects, databaseNameMaxLen)
             buf += "\n"
         return buf
 
