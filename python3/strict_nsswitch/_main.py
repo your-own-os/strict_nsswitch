@@ -296,7 +296,7 @@ def _genLine(databaseName, serviceObjects, databaseNameMaxLen):
     buf = ""
     buf += databaseName
     buf += ":"
-    buf += " " * (databaseNameMaxLen - len(databaseName) + 1)
+    buf += " " * (databaseNameMaxLen - len(databaseName))
     for sObj in serviceObjects:
         buf += " "
         buf += sObj.name
