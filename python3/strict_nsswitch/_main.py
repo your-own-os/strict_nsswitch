@@ -195,7 +195,7 @@ def _parse(dstData, fullfn):
             raise ParseError("duplicate database name \"%s\"" % (databaseName), fullfn, lineNo)
         dstData[databaseName] = []
 
-        i = _parseServices(fullfn, lineNo, i)
+        i = _parseServices(dstData, fullfn, lineNo, line, i, databaseName)
         assert i == len(line)
 
 
