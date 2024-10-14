@@ -215,7 +215,7 @@ def _parseServices(dstData, fullfn, lineNo, line, i, databaseName):
         if line[i] in [" ", "\t"]:
             i += 1
         else:
-            i = _parseService(dstData, lineNo, line, i, databaseName)
+            i = _parseService(dstData, fullfn, lineNo, line, i, databaseName)
 
     if len(dstData[databaseName]) == 0:
         raise ParseError("no service found", fullfn, lineNo, i)
