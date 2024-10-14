@@ -25,14 +25,19 @@
 
 class ParseError(Exception):
 
-    def __init__(self, message, file_path, row=None, column=None):
-        if row is None:
-            assert column is None
-            message = "invalid file \"%s\": %s" % (file_path, message)
-        elif column is None:
-            message = "invalid row %d in file \"%s\": %s" % (row, file_path, message)
+    def __init__(self, message, fullfn, row, column):
+        if fullfn is None:
+            # ignore row and column
+            message = "invalid line: %s" % (message)
         else:
-            message = "invalid row %d (column %d) in file \"%s\": %s" % (row, column, file_path, message)
+            if row is None:
+                # ignore column
+                message = "invalid file \"%s\": %s" % (fullfn, message)
+            else:
+                if column is None:
+                    message = "invalid row %d in file \"%s\": %s" % (row, fullfn, message)
+                else:
+                    message = "invalid row %d (column %d) in file \"%s\": %s" % (row, column, fullfn, message)
         super().__init__(message)
 
 
