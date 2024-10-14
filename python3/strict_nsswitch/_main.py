@@ -23,6 +23,7 @@
 # THE SOFTWARE.
 
 
+import os
 import re
 import pathlib
 from ._util import Util
@@ -139,17 +140,22 @@ class NSSwitchConf:
         pathlib.Path(new_path).write_text(self.get_content())
         self._path = new_path
 
-    def check(self):
-        serviceSet = set()
-        for databaseName, serviceObjects in self._data.items():
-            for sObj in serviceObjects:
-                if sObj.name in serviceSet:
-                    continue
-
-                # FIXME
-                assert False
-
-                serviceSet.add(sObj.name)
+    def check(self, auto_fix=False, error_callback=None):
+        self._bAutoFix = auto_fix
+        self._errCb = error_callback if error_callback is not None else _doNothing
+        try:
+            serviceSet = set()
+            for databaseName, serviceObjects in self._data.items():
+                for sObj in serviceObjects:
+                    if sObj.name not in serviceSet:
+                        fn = "libnss_%s.so" % (sObj.name)
+                        for fullfn in ["/usr/lib/%s" % (fn), "/usr/lib64/%s" % (fn)]:
+                            if os.path.exists(os.path.dirname(fullfn)) and not os.path.exists(fullfn):
+                                self._errCb("\"%s\" does not exist." % (fullfn))
+                        serviceSet.add(sObj.name)
+        finally:
+            del self._errCb
+            del self._bAutoFix
 
     def _parse(self):
         for lineIndex, line in enumerate(pathlib.Path(self._path).read_text().split("\n")):
@@ -251,3 +257,7 @@ class NSSwitchConfService:
         if status in self.actions:
             raise ParseError("duplicate status", filePath, row, column)
         self.actions[status] = action
+
+
+def _doNothing(msg):
+    pass
