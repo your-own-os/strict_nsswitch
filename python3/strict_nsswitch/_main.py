@@ -69,7 +69,7 @@ class NSSwitchConf:
         self._path = path
         self._data = dict()
 
-        self._parse()
+        self._parse(self._path)
 
     @property
     def path(self):
