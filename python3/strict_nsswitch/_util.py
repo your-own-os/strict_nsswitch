@@ -24,6 +24,13 @@
 class Util:
 
     @staticmethod
+    def dictAssignOld(d, k, oldValue):
+        if oldValue is not None:
+            d[k] = oldValue
+        else:
+            del d[k]
+
+    @staticmethod
     def startsWithList(line, sList):
         for s in sList:
             if line.startswith(s):

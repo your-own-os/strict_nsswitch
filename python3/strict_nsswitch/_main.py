@@ -90,6 +90,18 @@ class NSSwitchConf:
         if database_name in self._data:
             del self._data[database_name]
 
+    def set_database_by_line(self, line):
+        databaseName, i = self._parseDatabase(None, None, line)
+
+        oldValue = self._data.get(databaseName, None)
+        try:
+            self._data[databaseName] = []
+            i = self._parseServices(None, None, line, i, databaseName)
+            assert i == len(line)
+        except BaseException:
+            Util.dictAssignOld(self._data, databaseName, oldValue)
+            raise
+
     def get_services(self, database_name):
         return self._data[database_name]
 
@@ -111,19 +123,14 @@ class NSSwitchConf:
     def pop_service(self, database_name, index):
         self._data[database_name].pop(index)
 
-    def set_services_by_line(self, line):
-        databaseName, i = self._parseDatabase(None, None, line)
-
-        oldDatabase = self._data.get(databaseName, None)
+    def set_services_by_line(self, database_name, line):
+        oldValue = self._data.get(database_name, None)
         try:
-            self._data[databaseName] = []
-            i = self._parseServices(None, None, line, i, databaseName)
+            self._data[database_name] = []
+            i = self._parseServices(None, None, line, 0, database_name)
             assert i == len(line)
         except BaseException:
-            if oldDatabase is not None:
-                self._data[databaseName] = oldDatabase
-            else:
-                del self._data[databaseName]
+            Util.dictAssignOld(self._data, database_name, oldValue)
             raise
 
     def clear_services(self, database_name):
