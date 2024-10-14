@@ -139,6 +139,18 @@ class NSSwitchConf:
         pathlib.Path(new_path).write_text(self.get_content())
         self._path = new_path
 
+    def check(self):
+        serviceSet = set()
+        for databaseName, serviceObjects in self._data.items():
+            for sObj in serviceObjects:
+                if sObj.name in serviceSet:
+                    continue
+
+                # FIXME
+                assert False
+
+                serviceSet.add(sObj.name)
+
     def _parse(self):
         for lineIndex, line in enumerate(pathlib.Path(self._path).read_text().split("\n")):
             line = line.strip()
