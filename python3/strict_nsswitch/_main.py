@@ -69,7 +69,7 @@ class NSSwitchConf:
         self._path = path
         self._data = dict()
 
-        self._parse(self._path)
+        self._parse(self._data, self._path)
 
     @property
     def path(self):
@@ -91,12 +91,12 @@ class NSSwitchConf:
             del self._data[database_name]
 
     def set_database_by_line(self, line):
-        databaseName, i = self._parseDatabase(None, None, line)
+        databaseName, i = self._parseDatabase(self._data, None, None, line)
 
         oldValue = self._data.get(databaseName, None)
         try:
             self._data[databaseName] = []
-            i = self._parseServices(None, None, line, i, databaseName)
+            i = self._parseServices(self._data, None, None, line, i, databaseName)
             assert i == len(line)
         except BaseException:
             Util.dictAssignOld(self._data, databaseName, oldValue)
@@ -127,7 +127,7 @@ class NSSwitchConf:
         oldValue = self._data.get(database_name, None)
         try:
             self._data[database_name] = []
-            i = self._parseServices(None, None, line, 0, database_name)
+            i = self._parseServices(self._data, None, None, line, 0, database_name)
             assert i == len(line)
         except BaseException:
             Util.dictAssignOld(self._data, database_name, oldValue)
@@ -171,21 +171,23 @@ class NSSwitchConf:
             del self._errCb
             del self._bAutoFix
 
-    def _parse(self, fullfn):
+    @classmethod
+    def _parse(cls, dstData, fullfn):
         for lineIndex, line in enumerate(pathlib.Path(fullfn).read_text().split("\n")):
             line, lineNo = line.strip(), lineIndex + 1
             if line == "":
                 continue
 
-            databaseName, i = self._parseDatabase(lineNo, line)
-            if databaseName in self._data:
+            databaseName, i = cls._parseDatabase(dstData, lineNo, line)
+            if databaseName in dstData:
                 raise ParseError("duplicate database name \"%s\"" % (databaseName), fullfn, lineNo)
-            self._data[databaseName] = []
+            dstData[databaseName] = []
 
-            i = self._parseServices(fullfn, lineNo, i)
+            i = cls._parseServices(fullfn, lineNo, i)
             assert i == len(line)
 
-    def _parseDatabase(self, fullfn, lineNo, line):
+    @staticmethod
+    def _parseDatabase(dstData, fullfn, lineNo, line):
         i = line.index(":")
         if i <= 0:
             raise ParseError("no database name", fullfn, lineNo)
@@ -195,19 +197,21 @@ class NSSwitchConf:
 
         return (databaseName, i)
 
-    def _parseServices(self, fullfn, lineNo, line, i, databaseName):
+    @classmethod
+    def _parseServices(cls, dstData, fullfn, lineNo, line, i, databaseName):
         while i < len(line):
             if line[i] in [" ", "\t"]:
                 i += 1
             else:
-                i = self._parseService(lineNo, line, i, databaseName)
+                i = cls._parseService(dstData, lineNo, line, i, databaseName)
 
-        if len(self._data[databaseName]) == 0:
+        if len(dstData[databaseName]) == 0:
             raise ParseError("no service found", fullfn, lineNo, i)
 
         return i
 
-    def _parseService(self, fullfn, lineNo, line, i, databaseName):
+    @classmethod
+    def _parseService(cls, dstData, fullfn, lineNo, line, i, databaseName):
         if line[i] == "[":
             raise ParseError("action must be placed after service", fullfn, lineNo, i)
 
@@ -222,8 +226,8 @@ class NSSwitchConf:
             i += 1
 
         # create and add service object
-        assert all([serviceName != x.name for x in self._data[databaseName]])
-        self._data[databaseName].append(NSSwitchConfService(serviceName))
+        assert all([serviceName != x.name for x in dstData[databaseName]])
+        dstData[databaseName].append(NSSwitchConfService(serviceName))
 
         # is there an action following?
         while True:
@@ -241,7 +245,7 @@ class NSSwitchConf:
         # parse actions
         i += 1                          # jump over "["
         while True:
-            i = self._parseServiceAction(lineNo, line, i, self._data[databaseName][-1])
+            i = cls._parseServiceAction(dstData, fullfn, lineNo, line, i, dstData[databaseName][-1])
             if i == len(line):
                 raise ParseError("action end characeter not found", fullfn, lineNo, i)
             elif line[i] == "]":
@@ -252,12 +256,13 @@ class NSSwitchConf:
             else:
                 raise ParseError("invalid character", fullfn, lineNo, i)
 
-    def _parseServiceAction(self, fullfn, lineNo, line, i, curService):
+    @classmethod
+    def _parseServiceAction(cls, dstData, fullfn, lineNo, line, i, curService):
         j = i
 
         status = None
         if True:
-            statusStr = Util.startsWithList(line[j:], [x + "=" for x in self._validStatus])
+            statusStr = Util.startsWithList(line[j:], [x + "=" for x in cls._validStatus])
             if statusStr is None:
                 raise ParseError("invalid status", fullfn, lineNo, i)
             status = statusStr[:-1]
@@ -269,13 +274,14 @@ class NSSwitchConf:
                 break
             action += line[j]
             j += 1
-        if action not in self.ACTION_NAMES:
+        if action not in cls.ACTION_NAMES:
             raise ParseError("invalid action for status \"%s\"" % (status), fullfn, lineNo, i)
 
         curService._addAction(status, action, fullfn, lineNo, i)
         return j
 
-    def _genLine(self, databaseName, serviceObjects, databaseNameMaxLen):
+    @staticmethod
+    def _genLine(databaseName, serviceObjects, databaseNameMaxLen):
         buf = ""
         buf += databaseName
         buf += ":"
