@@ -61,14 +61,13 @@ class NSSwitchConf:
         "merge",
     ]
 
-    def __init__(self, path="/etc/nsswitch.conf"):
-        self._validStatus = list(self.STATUS_NAMES)
-        for s in self.STATUS_NAMES:
-            self._validStatus.append("!" + s)
+    _validStatus = list(STATUS_NAMES)
+    for s in STATUS_NAMES:
+        _validStatus.append("!" + s)
 
+    def __init__(self, path="/etc/nsswitch.conf"):
         self._path = path
         self._data = dict()
-
         _parse(self._data, self._path)
 
     @property
