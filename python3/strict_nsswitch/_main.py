@@ -161,7 +161,7 @@ class NSSwitchConf:
             for databaseName, serviceObjects in self._data.items():
                 for sObj in serviceObjects:
                     if sObj.name not in serviceSet:
-                        fn = "libnss_%s.so" % (sObj.name)
+                        fn = "libnss_%s.so.2" % (sObj.name)
                         for fullfn in ["/usr/lib/%s" % (fn), "/usr/lib64/%s" % (fn)]:
                             if os.path.exists(os.path.dirname(fullfn)) and not os.path.exists(fullfn):
                                 self._errCb("\"%s\" does not exist." % (fullfn))
