@@ -186,7 +186,7 @@ class NSSwitchConfService:
 def _parse(dstData, fullfn):
     for lineIndex, line in enumerate(pathlib.Path(fullfn).read_text().split("\n")):
         line, lineNo = line.strip(), lineIndex + 1
-        if line == "":
+        if line == "" or line.startswith("#"):
             continue
 
         databaseName, i = _parseDatabase(dstData, fullfn, lineNo, line)
