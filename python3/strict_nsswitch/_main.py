@@ -191,7 +191,7 @@ def _parse(dstData, fullfn):
 
         databaseName, i = _parseDatabase(dstData, fullfn, lineNo, line)
         if databaseName in dstData:
-            raise ParseError("duplicate database name \"%s\"" % (databaseName), fullfn, lineNo)
+            raise ParseError("duplicate database name \"%s\"" % (databaseName), fullfn, lineNo, None)
         dstData[databaseName] = []
 
         i = _parseServices(dstData, fullfn, lineNo, line, i, databaseName)
@@ -201,7 +201,7 @@ def _parse(dstData, fullfn):
 def _parseDatabase(dstData, fullfn, lineNo, line):
     i = line.find(":")
     if i <= 0:
-        raise ParseError("no database name", fullfn, lineNo)
+        raise ParseError("no database name", fullfn, lineNo, None)
 
     databaseName = line[:i]
     i = i + 1                   # jump over ":"
