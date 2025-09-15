@@ -199,7 +199,7 @@ def _parse(dstData, fullfn):
 
 
 def _parseDatabase(dstData, fullfn, lineNo, line):
-    i = line.index(":")
+    i = line.find(":")
     if i <= 0:
         raise ParseError("no database name", fullfn, lineNo)
 
